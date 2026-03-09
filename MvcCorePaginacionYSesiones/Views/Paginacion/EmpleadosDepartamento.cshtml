@@ -1,0 +1,72 @@
+﻿@model List<MvcCorePaginacionYSesiones.Models.Empleado>
+
+@{
+    int registros = (int)ViewData["REGISTROS"];
+    int deptId = (int)ViewData["DEPT_ID"];
+    string mensaje = ViewData["MENSAJE"]?.ToString();
+}
+
+<h1>Empleados del Departamento: @ViewData["DEPT_NOMBRE"]</h1>
+
+@if (mensaje != null)
+{
+    <div class="alert alert-success">@mensaje</div>
+}
+
+@if (Model != null && Model.Count > 0)
+{
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Apellido</th>
+                <th>Oficio</th>
+                <th>Salario</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var emp in Model)
+            {
+                <tr>
+                    <td>@emp.IdEmpleado</td>
+                    <td>@emp.Apellido</td>
+                    <td>@emp.Oficio</td>
+                    <td>@emp.Salario €</td>
+                    <td>
+                        <a asp-action="EmpleadosDepartamento" 
+                           asp-route-idempleado="@emp.IdEmpleado" 
+                           asp-route-iddept="@deptId"
+                           class="btn btn-sm btn-primary">
+                            ➕ Seleccionar
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- 🔹 PAGINACIÓN -->
+    <div class="mt-3">
+        @for (int i = 1; i <= registros; i++)
+        {
+            <a asp-action="EmpleadosDepartamento" 
+               asp-route-posicion="@i" 
+               asp-route-iddept="@deptId"
+               class="btn btn-outline-secondary">@i</a>
+        }
+    </div>
+}
+else
+{
+    <p>No hay empleados en este departamento</p>
+}
+
+<div class="mt-3">
+    <a asp-action="EmpleadosSeleccionados" class="btn btn-success">
+        🛒 Ver Seleccionados
+    </a>
+    <a asp-action="LimpiarSeleccion" class="btn btn-danger">
+        🗑️ Limpiar Todo
+    </a>
+</div>
