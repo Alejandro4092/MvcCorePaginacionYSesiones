@@ -2,8 +2,6 @@
 using MvcCorePaginacionRegistros.Repositories;
 using MvcCorePaginacionYSesiones.Extensions;
 using MvcCorePaginacionYSesiones.Models;
-using System.Runtime.CompilerServices;
-
 
 namespace MvcCorePaginacionYSesiones.Controllers
 {
@@ -23,10 +21,6 @@ namespace MvcCorePaginacionYSesiones.Controllers
                 posicion = 1;
             }
             int numRegistros = await this.repo.GetNumeroRegistrosVistaDepartamentosAsync();
-            //PRIMERO = 1
-            //ULTIMO = 4
-            //ANTERIOR = posicion - 1
-            //SIGUIENTE = posicion + 1
             int siguiente = posicion.Value + 1;
             if (siguiente > numRegistros)
             {
@@ -86,69 +80,10 @@ namespace MvcCorePaginacionYSesiones.Controllers
             return View(empleados);
         }
 
-        //public async Task<IActionResult> EmpleadosOficio(int? posicion, string oficio)
-        //{
-        //    if (posicion == null)
-        //    {
-        //        posicion = 1;
-        //        return View();
-        //    }
-        //    else
-        //    {
-        //        List<Empleado> empleados = await this.repo.GetGrupoEmpleadosOficioAsync(
-        //            posicion.Value,
-        //            oficio
-        //        );
-        //        int registros = await this.repo.GetEmpleadosOficioCountAsync(oficio);
-        //        ViewData["REGISTROS"] = registros;
-        //        ViewData["OFICIO"] = oficio;
-        //        return View(empleados);
-        //    }
-        //}
-
-        //[HttpPost]
-        //public async Task<IActionResult> EmpleadosOficio(string oficio)
-        //{
-        //    List<Empleado> empleados = await this.repo.GetGrupoEmpleadosOficioAsync(oficio, 1);
-        //    int registros = await this.repo.GetEmpleadosOficioCountAsync(oficio);
-        //    ViewData["REGISTROS"] = registros;
-        //    ViewData["OFICIO"] = oficio;
-        //    return View(empleados);
-        //}
-
         public IActionResult Index()
         {
             return View();
         }
-
-        public async Task<IActionResult> EmpleadosOficioOut(int? posicion, string oficio)
-        {
-            if (posicion == null)
-            {
-                posicion = 1;
-                return View();
-            }
-            else
-            {
-                ModelEmpleadosOficio model = await this.repo.GetGrupoEmpleadosOficioOutAsync(
-                    oficio,
-                    posicion.Value
-                );
-                ViewData["REGISTROS"] = model.NumeroRegistros;
-                ViewData["OFICIO"] = oficio;
-                return View(model.Empleados);
-            }
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> EmpleadosOficioOut(string oficio)
-        {
-            ModelEmpleadosOficio model = await this.repo.GetGrupoEmpleadosOficioOutAsync(oficio, 1);
-            ViewData["REGISTROS"] = model.NumeroRegistros;
-            ViewData["OFICIO"] = oficio;
-            return View(model.Empleados);
-        }
-
         //public async Task<IActionResult> DetailsDept(int iddept, int? posicion)
         //{
         //    Departamento dept = await this.repo.FindDepartamentoAsync(iddept);
@@ -182,6 +117,34 @@ namespace MvcCorePaginacionYSesiones.Controllers
         //    Empleado empleado = empleados[posicion.Value - 1];
         //    return View(empleado);
         //}
+        public async Task<IActionResult> EmpleadosOficioOut(int? posicion, string oficio)
+        {
+            if (posicion == null)
+            {
+                posicion = 1;
+                return View();
+            }
+            else
+            {
+                ModelEmpleadosOficio model = await this.repo.GetGrupoEmpleadosOficioOutAsync(
+                    oficio,
+                    posicion.Value
+                );
+                ViewData["REGISTROS"] = model.NumeroRegistros;
+                ViewData["OFICIO"] = oficio;
+                return View(model.Empleados);
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EmpleadosOficioOut(string oficio)
+        {
+            ModelEmpleadosOficio model = await this.repo.GetGrupoEmpleadosOficioOutAsync(oficio, 1);
+            ViewData["REGISTROS"] = model.NumeroRegistros;
+            ViewData["OFICIO"] = oficio;
+            return View(model.Empleados);
+        }
+
         public async Task<IActionResult> DetailsDept(int iddept, int? posicion)
         {
             Departamento dept = await this.repo.FindDepartamentoAsync(iddept);
@@ -192,13 +155,11 @@ namespace MvcCorePaginacionYSesiones.Controllers
                 posicion = 1;
             }
 
-            // UNA SOLA LLAMADA QUE DEVUELVE EMPLEADO Y TOTAL
             var (empleado, numRegistros) = await this.repo.GetEmpleadoDeptPosicionConTotalAsync(
                 iddept,
                 posicion.Value
             );
 
-            // Validaciones
             if (posicion.Value > numRegistros)
             {
                 posicion = numRegistros;
@@ -229,24 +190,26 @@ namespace MvcCorePaginacionYSesiones.Controllers
 
             return View(empleado);
         }
+
         public async Task<IActionResult> EmpleadosDepartamento(int? iddept, int? posicion, int? idempleado)
         {
-            // 🔹 SESIÓN - Guardar departamento actual
+            // 🔹 Guardar departamento en sesión si se recibe
             if (iddept != null)
             {
-                HttpContext.Session.SetInt32("DEPT_ACTUAL", iddept.Value);
+                HttpContext.Session.SetObject("DEPT_ACTUAL", iddept.Value);
             }
             else
             {
-                iddept = HttpContext.Session.GetInt32("DEPT_ACTUAL");
-                if (iddept == null)
+                // Recuperar departamento de sesión
+                int? deptActual = HttpContext.Session.GetObject<int?>("DEPT_ACTUAL");
+                if (deptActual == null)
                 {
-                    // Si no hay departamento seleccionado, redirigir a la vista inicial
                     return RedirectToAction("Index");
                 }
+                iddept = deptActual;
             }
 
-            // 🔹 SESIÓN - Agregar empleado a selección
+            // 🔹 Agregar empleado a selección si se recibe
             if (idempleado != null)
             {
                 List<int> idsEmpleados;
@@ -266,15 +229,16 @@ namespace MvcCorePaginacionYSesiones.Controllers
                     HttpContext.Session.SetObject("EMPLEADOS_SELECCIONADOS", idsEmpleados);
                 }
                 
-                ViewData["MENSAJE"] = $"Empleados seleccionados: {idsEmpleados.Count}";
+                ViewData["MENSAJE"] = "Empleados seleccionados: " + idsEmpleados.Count;
             }
 
-            // 🔹 PAGINACIÓN con Stored Procedure
+            // 🔹 Paginación por defecto
             if (posicion == null)
             {
                 posicion = 1;
             }
 
+            // 🔹 Obtener empleados paginados del departamento
             ModelEmpleadosDept model = await this.repo.GetEmpleadosDeptPaginadosAsync(
                 iddept.Value, 
                 posicion.Value
@@ -283,46 +247,54 @@ namespace MvcCorePaginacionYSesiones.Controllers
             ViewData["REGISTROS"] = model.NumeroRegistros;
             ViewData["DEPT_ID"] = iddept.Value;
             
-            // Obtener nombre del departamento
             Departamento dept = await this.repo.FindDepartamentoAsync(iddept.Value);
-            ViewData["DEPT_NOMBRE"] = dept?.Nombre ?? "Departamento";
+            if (dept != null)
+            {
+                ViewData["DEPT_NOMBRE"] = dept.Nombre;
+            }
+            else
+            {
+                ViewData["DEPT_NOMBRE"] = "Departamento";
+            }
             
             return View(model.Empleados);
         }
 
-        // Ver empleados seleccionados en sesión
         public async Task<IActionResult> EmpleadosSeleccionados(int? ideliminar)
         {
             List<int> idsEmpleados = HttpContext.Session.GetObject<List<int>>("EMPLEADOS_SELECCIONADOS");
             
-            if (idsEmpleados == null || idsEmpleados.Count == 0)
+            if (idsEmpleados == null)
             {
                 ViewData["MENSAJE"] = "No hay empleados seleccionados";
                 return View();
             }
-
-            // 🔹 Eliminar empleado de la selección
-            if (ideliminar != null)
+            else
             {
-                idsEmpleados.Remove(ideliminar.Value);
-                
-                if (idsEmpleados.Count == 0)
+                // 🔹 Eliminar empleado si se recibe el parámetro
+                if (ideliminar != null)
                 {
-                    HttpContext.Session.Remove("EMPLEADOS_SELECCIONADOS");
-                    ViewData["MENSAJE"] = "No hay empleados seleccionados";
-                    return View();
-                }
-                else
-                {
-                    HttpContext.Session.SetObject("EMPLEADOS_SELECCIONADOS", idsEmpleados);
-                }
-            }
+                    idsEmpleados.Remove(ideliminar.Value);
 
-            List<Empleado> empleados = await this.repo.GetEmpleadosSeleccionadosAsync(idsEmpleados);
-            return View(empleados);
+                    // Eliminar sesión si no quedan empleados
+                    if (idsEmpleados.Count == 0)
+                    {
+                        HttpContext.Session.Remove("EMPLEADOS_SELECCIONADOS");
+                        ViewData["MENSAJE"] = "No hay empleados seleccionados";
+                        return View();
+                    }
+                    else
+                    {
+                        // Actualizar sesión
+                        HttpContext.Session.SetObject("EMPLEADOS_SELECCIONADOS", idsEmpleados);
+                    }
+                }
+
+                List<Empleado> empleados = await this.repo.GetEmpleadosSeleccionadosAsync(idsEmpleados);
+                return View(empleados);
+            }
         }
 
-  
         public IActionResult LimpiarSeleccion()
         {
             HttpContext.Session.Remove("EMPLEADOS_SELECCIONADOS");
